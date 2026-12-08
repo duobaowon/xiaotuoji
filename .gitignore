@@ -1,0 +1,18 @@
+# 编译产物与本地环境
+build/
+sdkconfig
+sdkconfig.old
+
+# 日志
+*.log
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# 本地工具链（体积大，不入库）
+tools/
+_backup/
+.workbuddy/

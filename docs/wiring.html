@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>桌面机器人接线方案 v2 · ESP32-S3-Zero + TB6612 + 集成音频模块</title>
+<style>
+  :root{
+    --ink:#16202e; --sub:#5b6779; --line:#e3e9f2;
+    --bg:#f6f8fc; --card:#ffffff;
+    --blue:#1f4bd8; --red:#d93025; --green:#0b8a52;
+    --purple:#6d3bd4; --amber:#a85b00; --gnd:#6b7280;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    line-height:1.75;font-size:15px;-webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1300px;margin:0 auto;padding:44px 26px 90px;}
+  header{border-bottom:2px solid var(--ink);padding-bottom:22px;margin-bottom:30px;}
+  h1{font-size:27px;margin:0 0 10px;letter-spacing:-.3px;line-height:1.35;}
+  .sub{color:var(--sub);font-size:14px;display:flex;flex-wrap:wrap;gap:8px 18px;}
+  .sub b{color:var(--ink);font-weight:600;}
+  .ver{display:inline-block;background:#e8eefd;color:var(--blue);font-size:12px;font-weight:700;padding:2px 10px;border-radius:20px;margin-left:10px;vertical-align:middle;}
+  h2{font-size:19px;margin:46px 0 16px;padding-left:12px;border-left:4px solid var(--blue);line-height:1.4;}
+  h3{font-size:15.5px;margin:26px 0 10px;color:var(--ink);}
+  p{margin:9px 0;color:#2b3546;}
+  ul,ol{padding-left:22px;color:#2b3546;}
+  li{margin:5px 0;}
+  code{
+    background:#eef2f9;padding:1.5px 6px;border-radius:4px;
+    font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace;font-size:13px;color:#1a3fa8;
+  }
+  pre{
+    background:#12192b;color:#e6edf7;padding:18px 20px;border-radius:10px;
+    overflow-x:auto;font-size:13px;line-height:1.75;
+    font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  }
+  pre code{background:none;color:inherit;padding:0;font-size:13px;}
+  .cmt{color:#7f8ea8;} .key{color:#8fc7ff;} .val{color:#ffd479;}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 24px;margin:16px 0;}
+  .scroll{overflow-x:auto;border-radius:12px;}
+  table{width:100%;border-collapse:collapse;font-size:14px;background:#fff;}
+  th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top;}
+  th{background:#f0f4fb;font-weight:600;font-size:13.5px;color:#324055;white-space:nowrap;}
+  td code{font-size:12.5px;white-space:nowrap;}
+  tr:nth-child(even) td{background:#fbfcfe;}
+  .pin{font-weight:700;font-family:Consolas,monospace;color:var(--blue);}
+  .tag{display:inline-block;padding:1px 8px;border-radius:20px;font-size:11.5px;font-weight:600;letter-spacing:.2px;}
+  .t-red{background:#fdecea;color:var(--red);} .t-grn{background:#e6f6ee;color:var(--green);}
+  .t-pur{background:#f0ebfd;color:var(--purple);} .t-blu{background:#e8eefd;color:var(--blue);}
+  .t-amb{background:#fdf2e2;color:var(--amber);}
+  .warn{background:#fff8e9;border:1px solid #f3ddb2;border-left:4px solid #d97706;border-radius:8px;padding:14px 18px;margin:16px 0;font-size:14px;}
+  .warn b{color:#92400e;}
+  .danger{background:#fef1f0;border:1px solid #f5c9c4;border-left:4px solid var(--red);border-radius:8px;padding:14px 18px;margin:16px 0;font-size:14px;}
+  .danger b{color:#a01a10;}
+  .ok{background:#eefaf3;border:1px solid #c3ecd8;border-left:4px solid var(--green);border-radius:8px;padding:14px 18px;margin:16px 0;font-size:14px;}
+  .ok b{color:#0b6b40;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  @media(max-width:820px){.grid2{grid-template-columns:1fr;}}
+  .legend{display:flex;flex-wrap:wrap;gap:18px;font-size:13px;color:var(--sub);margin:10px 0 4px;}
+  .legend i{display:inline-block;width:22px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px;border-radius:2px;}
+  .chk{list-style:none;padding:0;margin:8px 0;}
+  .chk li{padding-left:30px;position:relative;margin:7px 0;}
+  .chk li::before{content:"";position:absolute;left:0;top:5px;width:15px;height:15px;border:1.8px solid #b6c2d6;border-radius:4px;background:#fff;}
+  footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);color:var(--sub);font-size:12.5px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>桌面机器人 · 电路接线方案 <span class="ver">v2.3 实测接线</span></h1>
+  <div class="sub">
+    <span>主控 <b>ESP32-S3-Zero</b></span>
+    <span>驱动 <b>TB6612FNG</b></span>
+    <span>音频 <b>集成模块 ICS43434 + MAX98357（5V）</b></span>
+    <span>电源 <b>2× 16340 并联 + TP4050 + MT3608</b></span>
+  </div>
+</header>
+
+<p>按蟹老板新定的硬件更新完了。<b>最省事的一点：主控的 GPIO 一根都不用改</b>——集成音频模块虽然把麦克风和功放合到一块板上，但它把两组 I2S 引脚都独立引出来了，原来的 6 根音频线照接。</p>
+
+<div class="ok">
+  <b>本次 4 个改动，只有 2 处要动烙铁：</b><br>
+  ① 音频模块合并成一块板，<b>供电统一改成 5V</b>，少接一组电源/地，也不再有 LR/SEL 脚；<br>
+  ② 电池换成 2 节 16340 <b>并联</b>，仍是 3.7V，电源架构完全不变；<br>
+  ③ 充电芯片换 TP4050，接法相同，注意保护板和充电电流；<br>
+  ④ MT3608 从"建议增加"变成<b>实装</b>，5V 母线要同时喂主板和音频模块。
+</div>
+
+<h2>一、本次硬件变更对照</h2>
+
+<div class="scroll">
+<table>
+  <thead><tr><th>项目</th><th>上一版</th><th>现在定稿</th><th>对接线的影响</th></tr></thead>
+  <tbody>
+    <tr><td>充电模块</td><td>TP4056</td><td><b>TP4050</b></td><td>接法一样（IN+/IN− 进 USB，B+/B− 接电池，OUT+/OUT− 接负载）；需确认是否带保护板、PROG 电阻是否合适</td></tr>
+    <tr><td>电池</td><td>1× 14250 / 18650（3.7V）</td><td><b>2× 16340 并联</b></td><td><span class="tag t-grn">电压不变</span> 仍是 3.7V 单节系统，MT3608 升压方案照旧；容量翻倍、放电能力翻倍</td></tr>
+    <tr><td>音频</td><td>ICS43434 + MAX98357 两块分立模块</td><td><b>一块集成模块（8 脚）</b></td><td><span class="tag t-red">供电 3.3V → 5V</span> 只接一组 VCC/GND；GPIO 不变；无 LR/SEL 脚；喇叭改 PH1.25-2P 插座</td></tr>
+    <tr><td>升压</td><td>建议加 MT3608</td><td><b>已加入 MT3608</b></td><td>5V 母线明确分两路：S3-Zero 的 5V 焊盘 + 集成音频模块 VCC</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>二、整体接线图</h2>
+
+<div class="legend">
+  <span><i style="border-color:#d93025"></i>电源正 / 5V</span>
+  <span><i style="border-color:#6b7280"></i>GND</span>
+  <span><i style="border-color:#0b8a52"></i>电机方向</span>
+  <span><i style="border-color:#6d3bd4"></i>I2S 音频</span>
+  <span><i style="border-color:#0e7490"></i>I2C（OLED：GP3=SCL / GP7=SDA，接线见 4.5）</span>
+</div>
+
+<div class="scroll">
+<svg viewBox="0 0 1240 890" style="width:100%;height:auto;display:block;background:#fff;border:1px solid var(--line);border-radius:12px;" xmlns="http://www.w3.org/2000/svg">
+  <rect x="20" y="250" width="470" height="420" rx="14" fill="#f2f6fd"/>
+  <text x="36" y="276" font-size="12.5" fill="#8090aa" font-weight="600">① 电机驱动区</text>
+  <rect x="510" y="210" width="240" height="460" rx="14" fill="#f4f1fd"/>
+  <text x="524" y="236" font-size="12.5" fill="#8b78bb" font-weight="600">② 主控</text>
+  <rect x="790" y="150" width="430" height="530" rx="14" fill="#f0f8f4"/>
+  <text x="804" y="176" font-size="12.5" fill="#7ba394" font-weight="600">③ 音频区（集成模块）</text>
+  <rect x="60" y="700" width="820" height="165" rx="14" fill="#fdf6ee"/>
+  <text x="76" y="726" font-size="12.5" fill="#b8916a" font-weight="600">④ 电源区</text>
+
+  <rect x="150" y="300" width="250" height="300" rx="10" fill="#fff" stroke="#3a4a66" stroke-width="1.8"/>
+  <text x="275" y="330" font-size="15" font-weight="700" fill="#16202e" text-anchor="middle">TB6612FNG</text>
+  <text x="275" y="349" font-size="11.5" fill="#7d8ba3" text-anchor="middle">双路 H 桥 · 无调速模式</text>
+
+  <g font-size="11.5" fill="#3b4759" text-anchor="end">
+    <text x="392" y="384">STBY</text><text x="392" y="419">AIN2</text><text x="392" y="454">BIN2</text>
+    <text x="392" y="489">AIN1</text><text x="392" y="524">BIN1</text>
+  </g>
+  <g stroke="#3a4a66" stroke-width="2">
+    <line x1="400" y1="380" x2="420" y2="380"/><line x1="400" y1="415" x2="420" y2="415"/>
+    <line x1="400" y1="450" x2="420" y2="450"/><line x1="400" y1="485" x2="420" y2="485"/>
+    <line x1="400" y1="520" x2="420" y2="520"/>
+  </g>
+
+  <g font-size="11.5" fill="#3b4759" text-anchor="start">
+    <text x="158" y="389">AO1</text><text x="158" y="429">AO2</text>
+    <text x="158" y="499">BO1</text><text x="158" y="539">BO2</text>
+  </g>
+  <g stroke="#3a4a66" stroke-width="2">
+    <line x1="130" y1="385" x2="150" y2="385"/><line x1="130" y1="425" x2="150" y2="425"/>
+    <line x1="130" y1="495" x2="150" y2="495"/><line x1="130" y1="535" x2="150" y2="535"/>
+  </g>
+
+  <g font-size="11.5" fill="#3b4759" text-anchor="middle">
+    <text x="188" y="587">VM</text><text x="246" y="587">VCC</text>
+    <text x="304" y="587">GND</text><text x="362" y="587">PWMA/B</text>
+  </g>
+  <g stroke="#3a4a66" stroke-width="2">
+    <line x1="188" y1="600" x2="188" y2="622"/><line x1="246" y1="600" x2="246" y2="622"/>
+    <line x1="304" y1="600" x2="304" y2="622"/><line x1="362" y1="600" x2="362" y2="622"/>
+  </g>
+
+  <rect x="36" y="360" width="84" height="66" rx="8" fill="#fff" stroke="#0b8a52" stroke-width="1.8"/>
+  <text x="78" y="389" font-size="12.5" font-weight="600" fill="#0b6b40" text-anchor="middle">左电机</text>
+  <text x="78" y="407" font-size="11" fill="#7d8ba3" text-anchor="middle">M1</text>
+  <rect x="36" y="470" width="84" height="66" rx="8" fill="#fff" stroke="#0b8a52" stroke-width="1.8"/>
+  <text x="78" y="499" font-size="12.5" font-weight="600" fill="#0b6b40" text-anchor="middle">右电机</text>
+  <text x="78" y="517" font-size="11" fill="#7d8ba3" text-anchor="middle">M2</text>
+  <line x1="120" y1="385" x2="130" y2="385" stroke="#0b8a52" stroke-width="2"/>
+  <line x1="120" y1="425" x2="130" y2="425" stroke="#0b8a52" stroke-width="2"/>
+  <line x1="120" y1="495" x2="130" y2="495" stroke="#0b8a52" stroke-width="2"/>
+  <line x1="120" y1="535" x2="130" y2="535" stroke="#0b8a52" stroke-width="2"/>
+
+  <rect x="560" y="250" width="140" height="390" rx="10" fill="#fff" stroke="#3a4a66" stroke-width="1.8"/>
+  <text x="630" y="278" font-size="13.5" font-weight="700" fill="#16202e" text-anchor="middle">ESP32-S3-Zero</text>
+  <text x="630" y="294" font-size="10.5" fill="#7d8ba3" text-anchor="middle">Waveshare · 4MB/2MB</text>
+
+  <g font-size="11" fill="#3b4759" text-anchor="start">
+    <text x="568" y="330">5V</text><text x="568" y="363">GND</text><text x="568" y="396">3V3</text>
+    <text x="568" y="429">GP1</text><text x="568" y="462">GP2</text><text x="568" y="495">GP3</text>
+    <text x="568" y="528">GP4</text><text x="568" y="561">GP5</text><text x="568" y="594">GP6</text>
+  </g>
+  <g font-size="11" fill="#3b4759" text-anchor="end">
+    <text x="692" y="330">TX</text><text x="692" y="363">RX</text><text x="692" y="396">GP13</text>
+    <text x="692" y="429">GP12</text><text x="692" y="462">GP11</text><text x="692" y="495">GP10</text>
+    <text x="692" y="528">GP9</text><text x="692" y="561">GP8</text><text x="692" y="594">GP7</text>
+  </g>
+  <g stroke="#3a4a66" stroke-width="2">
+    <line x1="540" y1="326" x2="560" y2="326"/><line x1="540" y1="359" x2="560" y2="359"/>
+    <line x1="540" y1="392" x2="560" y2="392"/><line x1="540" y1="425" x2="560" y2="425"/>
+    <line x1="540" y1="458" x2="560" y2="458"/><line x1="540" y1="491" x2="560" y2="491"/>
+    <line x1="540" y1="524" x2="560" y2="524"/><line x1="540" y1="557" x2="560" y2="557"/>
+    <line x1="540" y1="590" x2="560" y2="590"/>
+    <line x1="700" y1="326" x2="720" y2="326"/><line x1="700" y1="359" x2="720" y2="359"/>
+    <line x1="700" y1="392" x2="720" y2="392"/><line x1="700" y1="425" x2="720" y2="425"/>
+    <line x1="700" y1="458" x2="720" y2="458"/><line x1="700" y1="491" x2="720" y2="491"/>
+    <line x1="700" y1="524" x2="720" y2="524"/><line x1="700" y1="557" x2="720" y2="557"/>
+    <line x1="700" y1="590" x2="720" y2="590"/>
+  </g>
+
+  <g stroke="#0b8a52" stroke-width="1.8" fill="none" stroke-linejoin="round">
+    <path d="M540,425 H485 V380 H420"/>
+    <path d="M540,458 H470 V415 H420"/>
+    <path d="M540,524 H455 V450 H420"/>
+    <path d="M540,557 H440 V485 H420"/>
+    <path d="M540,590 H430 V520 H420"/>
+  </g>
+
+  <rect x="850" y="250" width="220" height="330" rx="10" fill="#fff" stroke="#6d3bd4" stroke-width="1.8"/>
+  <text x="960" y="280" font-size="13.5" font-weight="700" fill="#4b23a8" text-anchor="middle">ICS43434 + MAX98357</text>
+  <text x="960" y="298" font-size="11" fill="#8b78bb" text-anchor="middle">集成音频模块 · VCC = 5V</text>
+  <text x="960" y="316" font-size="10" fill="#a88fd0" text-anchor="middle">24 × 13mm · 2.54mm 排针 · 8 脚</text>
+
+  <g font-size="11.5" fill="#3b4759" text-anchor="start">
+    <text x="862" y="348">VCC</text><text x="862" y="380">GND</text>
+    <text x="862" y="412">LRCLK</text><text x="862" y="444">BCLK</text>
+    <text x="862" y="476">DIN</text><text x="862" y="508">WS</text>
+    <text x="862" y="540">SCK</text><text x="862" y="572">SD</text>
+    <text x="924" y="418" font-size="9.5" fill="#8b78bb">◀ 功放组（MAX98357）</text>
+    <text x="924" y="514" font-size="9.5" fill="#8b78bb">◀ 麦克风组（ICS43434）</text>
+  </g>
+  <g stroke="#6d3bd4" stroke-width="2">
+    <line x1="834" y1="344" x2="850" y2="344"/><line x1="834" y1="376" x2="850" y2="376"/>
+    <line x1="834" y1="408" x2="850" y2="408"/><line x1="834" y1="440" x2="850" y2="440"/>
+    <line x1="834" y1="472" x2="850" y2="472"/><line x1="834" y1="504" x2="850" y2="504"/>
+    <line x1="834" y1="536" x2="850" y2="536"/><line x1="834" y1="568" x2="850" y2="568"/>
+  </g>
+
+  <rect x="790" y="336" width="42" height="20" rx="5" fill="#fdecea" stroke="#d93025" stroke-width="1.2"/>
+  <text x="811" y="350" font-size="11" font-weight="700" fill="#a01a10" text-anchor="middle">5V</text>
+
+  <path d="M1070,400 H1110" stroke="#a85b00" stroke-width="2"/>
+  <path d="M1070,440 H1110" stroke="#a85b00" stroke-width="2"/>
+  <text x="1080" y="392" font-size="10" fill="#a9835a">OUT+</text>
+  <text x="1080" y="458" font-size="10" fill="#a9835a">OUT−</text>
+  <rect x="1110" y="372" width="96" height="96" rx="10" fill="#fff" stroke="#a85b00" stroke-width="1.8"/>
+  <text x="1158" y="414" font-size="11.5" font-weight="600" fill="#8a4b00" text-anchor="middle">喇叭</text>
+  <text x="1158" y="432" font-size="10.5" fill="#a9835a" text-anchor="middle">8Ω 2W</text>
+  <text x="1158" y="450" font-size="9.5" fill="#a9835a" text-anchor="middle">PH1.25-2P</text>
+
+  <g stroke="#6d3bd4" stroke-width="1.6" fill="none" stroke-linejoin="round">
+    <path d="M720,392 H760 V408 H834"/>
+    <path d="M720,425 H772 V440 H834"/>
+    <path d="M720,458 H784 V472 H834"/>
+    <path d="M720,491 H796 V504 H834"/>
+    <path d="M720,524 H808 V536 H834"/>
+    <path d="M720,557 H820 V568 H834"/>
+  </g>
+
+  <rect x="90" y="730" width="150" height="110" rx="8" fill="#fff" stroke="#d93025" stroke-width="1.8"/>
+  <text x="165" y="752" font-size="11.5" font-weight="600" fill="#a01a10" text-anchor="middle">2× 16340 并联</text>
+  <rect x="104" y="762" width="54" height="26" rx="4" fill="#fdecea" stroke="#d93025" stroke-width="1"/>
+  <text x="131" y="779" font-size="10" fill="#a01a10" text-anchor="middle">① 3.7V</text>
+  <rect x="172" y="762" width="54" height="26" rx="4" fill="#fdecea" stroke="#d93025" stroke-width="1"/>
+  <text x="199" y="779" font-size="10" fill="#a01a10" text-anchor="middle">② 3.7V</text>
+  <path d="M131,788 V800 H199 V788" stroke="#d93025" stroke-width="1.4" fill="none"/>
+  <text x="165" y="818" font-size="10" fill="#a01a10" text-anchor="middle">正极并正极 · 负极并负极</text>
+  <text x="165" y="834" font-size="9.5" fill="#a9835a" text-anchor="middle">仍为 3.7V，容量翻倍</text>
+
+  <rect x="280" y="742" width="140" height="94" rx="8" fill="#fff" stroke="#d93025" stroke-width="1.8"/>
+  <text x="350" y="776" font-size="12.5" font-weight="600" fill="#a01a10" text-anchor="middle">TP4050</text>
+  <text x="350" y="794" font-size="10.5" fill="#a9835a" text-anchor="middle">单节锂电充电</text>
+  <text x="350" y="812" font-size="10" fill="#a9835a" text-anchor="middle">PROG 设定电流</text>
+
+  <rect x="436" y="768" width="72" height="38" rx="19" fill="#fff" stroke="#3a4a66" stroke-width="1.8"/>
+  <text x="472" y="792" font-size="11.5" font-weight="600" fill="#3b4759" text-anchor="middle">开关</text>
+
+  <rect x="556" y="742" width="152" height="94" rx="8" fill="#fff" stroke="#a85b00" stroke-width="1.8"/>
+  <text x="632" y="776" font-size="12.5" font-weight="600" fill="#8a4b00" text-anchor="middle">MT3608</text>
+  <text x="632" y="794" font-size="10.5" fill="#a9835a" text-anchor="middle">升压 → 5.0V</text>
+  <text x="632" y="812" font-size="10" fill="#a9835a" text-anchor="middle">≥2A · 先调好再接</text>
+
+  <line x1="240" y1="760" x2="280" y2="760" stroke="#d93025" stroke-width="2.4"/>
+  <line x1="240" y1="810" x2="280" y2="810" stroke="#6b7280" stroke-width="2.4"/>
+  <line x1="420" y1="760" x2="436" y2="760" stroke="#d93025" stroke-width="2.4"/>
+
+  <path d="M508,787 H530 V700 H188 V622" stroke="#d93025" stroke-width="2.4" fill="none" stroke-linejoin="round"/>
+  <text x="300" y="694" font-size="10.5" fill="#d93025" font-weight="600">V+ 母线（电池正，开关后）→ TB6612 VM</text>
+  <path d="M530,700 H600 V742" stroke="#d93025" stroke-width="2.4" fill="none"/>
+
+  <path d="M708,774 H760" stroke="#a85b00" stroke-width="2.4" fill="none"/>
+  <rect x="760" y="760" width="52" height="28" rx="6" fill="#fdf2e2" stroke="#a85b00" stroke-width="1.4"/>
+  <text x="786" y="779" font-size="12" font-weight="700" fill="#8a4b00" text-anchor="middle">5V</text>
+  <text x="800" y="726" font-size="10" fill="#a85b00" text-anchor="end">5V → S3-Zero 5V 焊盘 + 音频模块 VCC（两路都接）</text>
+
+  <text x="246" y="640" font-size="10" fill="#1f4bd8" text-anchor="middle">↑3V3</text>
+  <text x="362" y="640" font-size="10" fill="#1f4bd8" text-anchor="middle">↑3V3</text>
+  <text x="304" y="640" font-size="10" fill="#6b7280" text-anchor="middle">↑GND</text>
+
+  <path d="M420,810 V832" stroke="#6b7280" stroke-width="2.4" fill="none"/>
+  <path d="M240,832 H900" stroke="#6b7280" stroke-width="2.4" fill="none"/>
+  <text x="300" y="851" font-size="10.5" fill="#6b7280" font-weight="600">GND 公共母线（TB6612 / S3-Zero / MT3608 / 音频模块 / TP4050 全部接这条）</text>
+</svg>
+</div>
+
+<div class="warn">
+  <b>图上引脚位置只是逻辑示意。</b>实际接线请以<b>模块丝印</b>为准——尤其 TB6612 不同厂家的排针顺序不完全一样。接之前先用万用表确认 VM / VCC / GND 三根，别把电源接反。
+</div>
+
+<h2>三、引脚分配总表（按实际接线更新）</h2>
+
+<p>下表是蟹老板<b>实际焊好的版本</b>，和上一版比有三处变动：<b>①</b> 电机的 AIN2 / BIN1 / BIN2 换到了 GP2 / GP5 / GP6；<b>②</b> 音频六根整体换了位置；<b>③</b> OLED 已按预留的 GP3 / GP7 装上。下面所有表格和代码都以这张表为准。</p>
+
+<div class="scroll">
+<table>
+  <thead><tr><th>GPIO</th><th>功能</th><th>接到</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td class="pin">GP0</td><td>BOOT 键</td><td>板载 BOOT 按钮</td><td><span class="tag t-blu">自检触发</span> 按下为低；测试程序用它启动动作序列</td></tr>
+    <tr><td class="pin">GP1</td><td>电机使能</td><td>TB6612 <b>STBY</b></td><td><span class="tag t-grn">关键</span> 低电平 = 驱动休眠，电机纹丝不动；想改 3V3 常高先看 <a href="#stby">4.3</a></td></tr>
+    <tr><td class="pin">GP2</td><td>左电机 IN2</td><td>TB6612 <b>AIN2</b></td><td>方向控制（实测接线，从原 GP5 移过来）</td></tr>
+    <tr><td class="pin">GP3</td><td>I2C SCL</td><td>OLED <b>SCL</b></td><td>strapping 脚，装屏后靠模块上拉，上电保持高电平即可</td></tr>
+    <tr><td class="pin">GP4</td><td>左电机 IN1</td><td>TB6612 <b>AIN1</b></td><td>方向控制</td></tr>
+    <tr><td class="pin">GP5</td><td>右电机 IN1</td><td>TB6612 <b>BIN1</b></td><td>方向控制（实测接线，从原 GP6 移过来）</td></tr>
+    <tr><td class="pin">GP6</td><td>右电机 IN2</td><td>TB6612 <b>BIN2</b></td><td>方向控制（实测接线，从原 GP2 移过来）</td></tr>
+    <tr><td class="pin">GP7</td><td>I2C SDA</td><td>OLED <b>SDA</b></td><td>装屏后使用</td></tr>
+    <tr><td class="pin">GP8</td><td>麦克风数据输入</td><td>模块 <b>SD</b></td><td><span class="tag t-pur">麦克风侧</span> ICS43434 → ESP32（MCU 输入）</td></tr>
+    <tr><td class="pin">GP9</td><td>麦克风位时钟</td><td>模块 <b>SCK</b></td><td><span class="tag t-pur">麦克风侧</span> ESP32 输出给麦克风</td></tr>
+    <tr><td class="pin">GP10</td><td>麦克风帧同步</td><td>模块 <b>WS</b></td><td><span class="tag t-pur">麦克风侧</span> ESP32 输出给麦克风</td></tr>
+    <tr><td class="pin">GP11</td><td>功放数据输出</td><td>模块 <b>DIN</b></td><td><span class="tag t-blu">功放侧</span> ESP32 → MAX98357</td></tr>
+    <tr><td class="pin">GP12</td><td>功放位时钟</td><td>模块 <b>BCLK</b></td><td><span class="tag t-blu">功放侧</span> ESP32 输出</td></tr>
+    <tr><td class="pin">GP13</td><td>功放帧同步</td><td>模块 <b>LRCLK</b></td><td><span class="tag t-blu">功放侧</span> ESP32 输出</td></tr>
+    <tr><td class="pin">GP21</td><td>板载 RGB</td><td>内置 WS2812</td><td>可做状态灯，不用接线</td></tr>
+    <tr><td class="pin">3V3</td><td>逻辑电源</td><td>TB6612 VCC、PWMA、PWMB</td><td>只带逻辑，<b>不接音频模块</b></td></tr>
+    <tr><td class="pin">5V</td><td>板供电输入</td><td>MT3608 的 5V 输出</td><td>板载 LDO 输入，可吃 3.7–6V</td></tr>
+    <tr><td class="pin">GND</td><td>公共地</td><td>全部模块</td><td><span class="tag t-red">必须共地</span></td></tr>
+    <tr><td class="pin">TX / RX</td><td>UART0</td><td>留空（调试用）</td><td>GP43 / GP44，别占用</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="danger">
+  <b>⚠️ 音频这两组的标签很容易看反，接线前核对一下。</b><br>
+  模块 8 脚的排序是 <code>VCC · GND · LRCLK · BCLK · DIN · WS · SCK · SD</code>：前三根（LRCLK / BCLK / DIN）属于<b>功放</b>，后三根（WS / SCK / SD）属于<b>麦克风</b>。按这个丝印，蟹老板报的「功放 = SD / SCK / WS、麦克风 = DIN / SCLK / LRCLK」正好把两组说反了——多半是从模块背面看排针、把顺序读反了。<br>
+  判定依据很简单：<b>SD 只能是麦克风的数据输出</b>（MAX98357 没有叫 SD 的数据脚），<b>DIN / LRCLK / BCLK 只能是功放的输入</b>。所以按功能落位就是本表：<b>GP8=SD、GP9=SCK、GP10=WS、GP11=DIN、GP12=BCLK、GP13=LRCLK</b>。<b>物理接线不用动</b>，代码按这个填就行。<br>
+  万一实测发现某根接错（比如功放没声、麦克风录不到），只改测试程序顶部那 6 行 <code>#define</code> 即可，不用拆线。
+</div>
+
+<div class="ok">
+  <b>为什么音频还是 6 根线？</b><br>
+  模块把 <code>LRCLK / BCLK / DIN</code>（功放组）和 <code>WS / SCK / SD</code>（麦克风组）<b>各自独立引出</b>，正好对上小智官方固件的 <code>NoAudioCodecSimplex</code>——麦克风和功放是两组独立 I2S 通道，各有自己的时钟。新接法刚好排成 GP8–10（麦克风）和 GP11–13（功放）两组，走线比以前更顺。
+</div>
+
+<h2>四、分模块接线</h2>
+
+<h3>4.1 TB6612 电机驱动（无调速接法）</h3>
+
+<div class="scroll">
+<table>
+  <thead><tr><th>TB6612 引脚</th><th>接到</th><th>备注</th></tr></thead>
+  <tbody>
+    <tr><td><b>VM</b></td><td>电池正极（开关之后）</td><td>电机功率电源，2.5–13.5V；<b>不经过升压</b></td></tr>
+    <tr><td><b>VCC</b></td><td>ESP32 <b>3V3</b></td><td>芯片逻辑电源</td></tr>
+    <tr><td><b>GND</b></td><td>公共地</td><td>模块上有多个 GND，接一个就行，接两个更稳</td></tr>
+    <tr><td><b>STBY</b></td><td>ESP32 <b>GP1</b>（默认）</td><td><span class="tag t-red">必须拉高</span> 悬空 = 待机；改 3V3 常高前先看 <a href="#stby">4.3</a></td></tr>
+    <tr><td><b>PWMA</b></td><td>ESP32 <b>3V3</b>（常高）</td><td>不要接 GPIO！常高 = 100% 占空比 = 全速</td></tr>
+    <tr><td><b>PWMB</b></td><td>ESP32 <b>3V3</b>（常高）</td><td>同上</td></tr>
+    <tr><td><b>AIN1</b></td><td>ESP32 <b>GP4</b></td><td>左电机方向</td></tr>
+    <tr><td><b>AIN2</b></td><td>ESP32 <b>GP2</b></td><td>左电机方向</td></tr>
+    <tr><td><b>AO1 / AO2</b></td><td>左电机两根线</td><td>转反了就对调这两根</td></tr>
+    <tr><td><b>BIN1</b></td><td>ESP32 <b>GP5</b></td><td>右电机方向</td></tr>
+    <tr><td><b>BIN2</b></td><td>ESP32 <b>GP6</b></td><td>右电机方向</td></tr>
+    <tr><td><b>BO1 / BO2</b></td><td>右电机两根线</td><td>转反了就对调这两根</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>4.2 运动真值表</h3>
+
+<div class="scroll">
+<table>
+  <thead><tr><th>动作</th><th>AIN1 (GP4)</th><th>AIN2 (GP2)</th><th>BIN1 (GP5)</th><th>BIN2 (GP6)</th><th>效果</th></tr></thead>
+  <tbody>
+    <tr><td><b>前进</b></td><td>1</td><td>0</td><td>1</td><td>0</td><td>两轮同向正转</td></tr>
+    <tr><td><b>后退</b></td><td>0</td><td>1</td><td>0</td><td>1</td><td>两轮同向反转</td></tr>
+    <tr><td><b>原地左转</b></td><td>0</td><td>1</td><td>1</td><td>0</td><td>左轮退、右轮进</td></tr>
+    <tr><td><b>原地右转</b></td><td>1</td><td>0</td><td>0</td><td>1</td><td>左轮进、右轮退</td></tr>
+    <tr><td><b>停止（滑行）</b></td><td>0</td><td>0</td><td>0</td><td>0</td><td>输出断开，靠惯性停</td></tr>
+    <tr><td><b>刹车</b></td><td>1</td><td>1</td><td>1</td><td>1</td><td>电机两端短接，立刻停</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>想让转弯更柔和，可以用「单边驱动」：一侧轮子照常转，另一侧给 <code>0/0</code> 停住，车会画弧线拐过去，比自然原地打转自然。</p>
+
+<div class="warn">
+  <b>实测：右轮接线方向相反，已在软件里补偿。</b><br>
+  蟹老板这台机器的右轮（B 通道）实测与左轮反接——发「前进」时右轮倒转，走线不好改，所以在 <code>robot_test.ino</code> 里用两个宏把 B 通道电平对调了：<br>
+  <code>#define BIN1_FWD LOW</code> / <code>#define BIN2_FWD HIGH</code>（默认应该是 HIGH / LOW）<br>
+  上表的 BIN1 / BIN2 描述的是<b>应有的动作方向</b>；代码里的实际电平由这两个宏决定，前进 / 后退 / 左右转全部自动跟着正确。<br>
+  以后如果换了线、右轮正过来了，把这两个值互换回去即可，其它地方不用动。
+</div>
+
+<h3 id="stby">4.3 STBY 接法选择：接 GP1 还是接 3V3 常高？</h3>
+
+<p>蟹老板考虑过「把 STBY 也接 3V3 常电，<b>少焊一根线</b>」。评估结论：<b>电气上完全可行，但有明显负面影响，维持默认方案不改</b>——STBY 继续接 GP1。</p>
+
+<div class="ok">
+  <b>✅ 最终决定：不改硬件。</b> STBY 仍接 GP1，主接线图与 GPIO 分配<b>一根都不动</b>。本节保留评估过程与备选方案，供以后想省线时参考；下面提到的「开机抖一下」只是可选的固件彩蛋，跟这次决策无关，不需要就直接跳过。
+</div>
+
+<div class="ok">
+  <b>✅ 电气层面：3V3 接 STBY 没问题。</b><br>
+  TB6612 的 VCC = 3.3V 时，逻辑高门限 VIH = VCC×0.7 ≈ <b>2.31V</b>，3.3V 稳稳够；STBY 是纯逻辑输入，输入电流典型仅 <b>15µA</b>（内部约 200kΩ 下拉），不会给板载 3V3 LDO 添负担。静态电流从待机 ≤1µA 变成工作约 1.1mA，对 2×16340（约 600mAh）来说待机时间理论值从几十万小时变成五百多小时，可以忽略。
+</div>
+
+<div class="danger">
+  <b>⚠️ 但系统层面有 3 个实打实的影响：</b><br><br>
+  <b>① 可能不是「抖一下」，而是「直接冲下桌」。</b> PWMA / PWMB 已经常高 = 100% 全速，STBY 再常高，等于上电那一瞬间 H 桥就无条件使能。ESP32 从复位到 <code>setup()</code> 把 4 根方向脚设成输出低，中间有几百毫秒（连 WiFi 时可能 1–2 秒），这段时间 GPIO 是高阻。TB6612 的 IN 与 STBY 内部虽都有约 200kΩ 下拉、理论上让 IN 全低 = Stop（高阻停止），但它太弱：只要某个方向脚在启动阶段带一点内部上拉（约 45kΩ），分压就是 3.3×200/(200+45) ≈ <b>2.7V &gt; 2.31V</b>，会被判成高电平 → 那个轮子直接全速转。<br><br>
+  <b>② 丢掉唯一的硬件急停。</b> STBY 是唯一独立于 4 根方向线的总开关。固件跑飞、看门狗复位、OTA、I2S 音频占满 CPU、小智 AI 卡住时，只有它能一键全关；常高以后就没有兜底了。<br><br>
+  <b>③ 上电浪涌全撞在一起。</b> 两颗 N20 启动 / 堵转电流（可达 1–2A）+ ESP32-S3 WiFi 射频峰值 + MAX98357 上电 + MT3608 升压建立，全挤在同一毫秒。3.7V 电池瞬态掉压容易触发 brownout 复位，表现是无限重启循环。接 GPIO 时固件可以等 5V 稳定、WiFi 起来之后再使能电机，等于错峰启动。
+</div>
+
+<div class="warn">
+  <b>再算两笔小账：</b>开机瞬间满速正反转的冲击会打 N20 蜗轮蜗杆齿轮，开发阶段一天几十次上电会累积磨损，还有摔机风险；省下来的 GP1 后面接小智 AI 也基本用不上（小智主要吃 I2S + I2C + BOOT 键），不如留着当急停。
+</div>
+
+<div class="scroll">
+<table>
+  <thead><tr><th>STBY 接法</th><th>上电瞬间（复位 → setup）</th><th>硬件急停</th><th>开机抖动</th><th>结论</th></tr></thead>
+  <tbody>
+    <tr><td><b>GP1（默认方案）</b></td><td>高阻 + 内部 200k 下拉 = 天然待机，<b>绝对不动</b></td><td>✅ 有</td><td>软件想抖就抖，时长方向全可控</td><td><span class="tag t-grn">⭐ 推荐</span></td></tr>
+    <tr><td><b>3V3 常高</b></td><td>可能全速误转 0.1–2 秒</td><td>❌ 无</td><td>有，但时长 / 方向不可控</td><td><span class="tag t-red">不推荐</span></td></tr>
+    <tr><td>3V3 常高 + 4×10kΩ 下拉</td><td>不动</td><td>❌ 无</td><td>没有了</td><td>只想省一根线时</td></tr>
+    <tr><td>10kΩ 上拉 + 二极管回 GP1</td><td>不动（仍需配 IN 下拉）</td><td>✅ 有</td><td>软件可控</td><td>折中，元件最多</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="ok">
+  <b>🌟 默认方案（已确认不改）：STBY 接 GP1</b><br>
+  上电到 <code>setup()</code> 之前 STBY 是安全的待机，复位期间电机绝对不动。关键是<b>顺序不能反：先把 4 根 IN 全部写低，再拉高 STBY</b>。下面代码额外带了一段「开机抖一下」的彩蛋，不需要就把第 2 步整段删掉即可。
+</div>
+
+<pre><code><span class="key">void</span> setup() {
+  <span class="cmt">// 1. 方向脚先全部设成输出低（顺序不能反）</span>
+  pinMode(AIN1, OUTPUT); pinMode(AIN2, OUTPUT);
+  pinMode(BIN1, OUTPUT); pinMode(BIN2, OUTPUT);
+  digitalWrite(AIN1,0); digitalWrite(AIN2,0);
+  digitalWrite(BIN1,0); digitalWrite(BIN2,0);
+
+  pinMode(STBY, OUTPUT);
+  digitalWrite(STBY, LOW);   <span class="cmt">// 高阻期靠内部 200k 下拉兜底，绝对不动</span>
+
+  <span class="cmt">// 2.（可选彩蛋）开机抖一下；不需要就整段删掉</span>
+  digitalWrite(STBY, HIGH);
+  digitalWrite(AIN1,1); digitalWrite(BIN1,1); delay(<span class="val">80</span>);  <span class="cmt">// 前进 80ms</span>
+  digitalWrite(AIN1,0); digitalWrite(BIN1,0);
+  digitalWrite(AIN2,1); digitalWrite(BIN2,1); delay(<span class="val">80</span>);  <span class="cmt">// 后退 80ms</span>
+  digitalWrite(AIN2,0); digitalWrite(BIN2,0);
+  digitalWrite(STBY, LOW);                        <span class="cmt">// 抖完回待机</span>
+
+  <span class="cmt">// 3. 等电源 / WiFi 稳定后再正式使能，做到错峰启动</span>
+  <span class="cmt">// WiFi.begin(...); ...</span>
+  digitalWrite(STBY, HIGH);
+  stopMove();
+}</code></pre>
+
+<div class="warn">
+  <b>如果就是想省这根线、坚持 3V3 常高，至少加一道保险：</b><br>
+  ① <b>4 根 IN 各加 10kΩ 下拉到 GND</b>——压住上电高阻，保证 IN 全低 = Stop 高阻，不会误转（代价：抖动没了）；<br>
+  ② 或给 STBY 加 <b>RC 延时</b>：3V3 → 100kΩ → STBY，STBY 对地并 10µF，τ ≈ 1 秒，让 STBY 比 MCU 晚起来，等于把「抖」推到固件启动之后；<br>
+  ③ 或折中「默认常高 + 软件仍可急停」：STBY 用 10kΩ 上拉到 3V3，GP1 经 <b>1N4148</b> 接 STBY（阳极接 STBY、阴极接 GP1）。GP1 输出低时 STBY 被钳到约 0.7V &lt; VIL 0.99V，可靠待机；GP1 高阻时 STBY = 3.3V。此方案仍要配 ① 的 IN 下拉。
+</div>
+
+<h3>4.4 集成音频模块（8 脚 · 5V 供电）</h3>
+
+<div class="scroll">
+<table>
+  <thead><tr><th>模块引脚</th><th>接到</th><th>说明（按商品参数表）</th></tr></thead>
+  <tbody>
+    <tr><td><b>VCC</b></td><td><b>MT3608 的 5V 输出</b></td><td><span class="tag t-red">直流 5V</span> 模块供电正极，麦克风与功放共用这一路</td></tr>
+    <tr><td><b>GND</b></td><td>公共地</td><td>电源地，系统共地</td></tr>
+    <tr><td><b>LRCLK</b></td><td>ESP32 <b>GP13</b></td><td>功放侧帧同步（左右声道时钟），ESP32 输出</td></tr>
+    <tr><td><b>BCLK</b></td><td>ESP32 <b>GP12</b></td><td>功放侧位时钟 / 串行同步时钟，ESP32 输出</td></tr>
+    <tr><td><b>DIN</b></td><td>ESP32 <b>GP11</b></td><td>功放 I²S 数据输入：ESP32 → MAX98357</td></tr>
+    <tr><td><b>WS</b></td><td>ESP32 <b>GP10</b></td><td>麦克风帧同步（字选择），ESP32 输出</td></tr>
+    <tr><td><b>SCK</b></td><td>ESP32 <b>GP9</b></td><td>麦克风位时钟，ESP32 输出</td></tr>
+    <tr><td><b>SD</b></td><td>ESP32 <b>GP8</b></td><td>ICS43434 数据输出 → ESP32（<b>MCU 输入</b>）</td></tr>
+    <tr><td><b>喇叭插座</b></td><td>PH1.25-2P 直插扬声器</td><td>8Ω 2W 小喇叭；<span class="tag t-red">只接插座两端，不要接地</span></td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="danger">
+  <b>上电前先用万用表量一下！</b><br>
+  商品参数里写着「LRCLK：麦克风、功放共用声道时钟」和「WS：部分主控复用为 LRCLK」，不同批次板子有可能<b>内部已经把 LRCLK 与 WS 短接、BCLK 与 SCK 短接</b>。如果短接了，而你又分别接到 GP13/GP10、GP12/GP9，等于把两组 GPIO 通过板子连在一起，可能打架甚至损坏 IO。<br>
+  <b>做法</b>：断电状态下量 <code>LRCLK—WS</code> 和 <code>BCLK—SCK</code> 是否导通。<br>
+  · <b>不导通</b>（多数情况）→ 按上表 6 根线全接，完美兼容小智官方固件。<br>
+  · <b>导通</b> → 说明板上已共用时钟，只接 4 根：<code>BCLK→GP12</code>、<code>LRCLK→GP13</code>、<code>DIN→GP11</code>、<code>SD→GP8</code>，另外两脚（SCK / WS）悬空；同时固件要改用<b>全双工共用时钟</b>的 I2S 配置，不能用 <code>NoAudioCodecSimplex</code>。
+</div>
+
+<div class="ok">
+  <b>比上一版少接的东西：</b>不用再给麦克风单独拉 3.3V、不用找 LR/SEL 脚接地、不用接两遍 VCC/GND、不用管 GAIN 和 SD 跳线——集成模块内部都处理好了。3V3 现在只留给 TB6612 的逻辑电源和 OLED。
+</div>
+
+<h3 id="oled">4.5 OLED 屏（0.96" / 1.3"，I²C）</h3>
+
+<p>OLED 按原设计预留的 I²C 脚接：<b>SCL → GP3</b>、<b>SDA → GP7</b>。ESP32-S3 可以用任意 GPIO 做 I²C，所以预留脚直接用就行，不用改线。</p>
+
+<div class="scroll">
+<table>
+  <thead><tr><th>OLED 引脚</th><th>接到</th><th>备注</th></tr></thead>
+  <tbody>
+    <tr><td><b>VCC</b></td><td>ESP32 <b>3V3</b></td><td>0.96" 模块多为 3.3V 供电；标 5V 的模块内部带稳压，接 3V3 更干净</td></tr>
+    <tr><td><b>GND</b></td><td>公共地</td><td>和音频、电机共地</td></tr>
+    <tr><td><b>SCL</b></td><td>ESP32 <b>GP3</b></td><td>I²C 时钟</td></tr>
+    <tr><td><b>SDA</b></td><td>ESP32 <b>GP7</b></td><td>I²C 数据</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="warn">
+  <b>三个要点：</b><br>
+  ① <b>I²C 地址</b>：SSD1306 一般是 <code>0x3C</code>（少数 0x3D），SH1106 一般是 <code>0x3C</code>。先跑一次地址扫描确认最稳。<br>
+  ② <b>上拉电阻</b>：多数 OLED 模块板上自带 4.7kΩ 上拉，不用另加；如果扫描不到设备，先量 SCL / SDA 对 3V3 是不是有 4.7kΩ 左右。<br>
+  ③ <b>GP3 是 strapping 脚</b>，上电瞬间不能被人为拉低（拉低会进下载模式）。屏模块只是被动上拉，正常不影响启动。
+</div>
+
+<div class="warn">
+  <b>屏幕型号不同，初始化不同：</b>0.96" 多为 <b>SSD1306</b>（128×64），1.3" 多为 <b>SH1106</b>。测试程序默认按 SSD1306 配，如果出现花屏、只显示半边或整体偏移两列，把 <code>U8X8_SSD1306_128X64_NONAME_HW_I2C</code> 换成 <code>U8X8_SH1106_128X64_NONAME_HW_I2C</code> 就好。
+</div>
+
+<h2>五、电源系统（定稿）</h2>
+
+<div class="grid2">
+  <div class="card">
+    <h3 style="margin-top:0">2× 16340 并联</h3>
+    <ul>
+      <li><b>正极并正极、负极并负极</b> → 电压仍是 <b>3.7V</b>（不是 7.4V！），容量翻倍</li>
+      <li>单节 16340 约 700–1000mAh，两节并联约 <b>1400–2000mAh</b>，续航和放电能力都翻倍</li>
+      <li>电压不变 → <b>TP4050（单节充电芯片）完全适用</b>，MT3608 升压 5V 方案照旧</li>
+    </ul>
+    <p style="font-size:13.5px;color:var(--sub)">如果当初选的是串联 2S（7.4V），就不能用 TP4050 了——蟹老板选并联是对的。</p>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">MT3608 5V 母线</h3>
+    <ul>
+      <li>输入：电池正极（开关后，3.7V）</li>
+      <li>输出：<b>先用电位器调到 5.0V</b> 再接负载</li>
+      <li>5V 分两路 → S3-Zero 的 <b>5V 焊盘</b> + 集成音频模块 <b>VCC</b></li>
+      <li>TB6612 的 <b>VM 直连电池</b>，大电流不经过升压</li>
+    </ul>
+    <p style="font-size:13.5px;color:var(--sub)">S3-Zero 的 5V 焊盘只吃 3.7–6V，超过 6V 会烧板，这一步别偷懒。</p>
+  </div>
+</div>
+
+<div class="danger">
+  <b>16340 电池必须是「可充电 3.7V 锂离子」！</b><br>
+  市面上 16340 / CR123A 外形一样，但 <b>CR123A 是一次性 3V 锂电，不能充电</b>，接到 TP4050 上会漏液、鼓包甚至起火。买的时候认准 <code>ICR16340</code> / <code>RCR123A</code> / <code>16340 3.7V 可充电</code>，标称 3.7V、充满 4.2V。
+</div>
+
+<div class="danger">
+  <b>两节并联前必须先「配平」。</b><br>
+  两节电池如果电压不一样，并联瞬间高压那节会向低压那节疯狂灌电流，产生很大环流，轻则发热、重则烧焊点。做法：<br>
+  ① 只用<b>同品牌、同型号、同批次、同新旧</b>的两节；② 并联前分别充满电，用万用表量开路电压，<b>压差控制在 0.05V 以内（最好 0.02V）</b>；③ 并联后加<b>保护板（DW01 之类单节保护）</b>防过充过放过流。
+</div>
+
+<h3>5.1 TP4050 充电电流怎么定</h3>
+
+<p>TP4050 是单节锂电线性充电芯片，充电电流由 <code>PROG</code> 脚对地电阻设定。模块出厂一般焊 1.2kΩ（约 1A）。两节 16340 并联后容量约 1400–2000mAh，1A 大约是 0.5–0.7C，属于可接受范围；想更温和、模块不那么烫，换成 2kΩ。</p>
+
+<div class="scroll">
+<table>
+  <thead><tr><th>PROG 电阻</th><th>充电电流（约）</th><th>2× 16340 并联下的倍率</th><th>建议</th></tr></thead>
+  <tbody>
+    <tr><td>1.2kΩ</td><td>1A</td><td>约 0.5–0.7C</td><td>出厂默认，能用；模块会有点烫</td></tr>
+    <tr><td><b>2kΩ</b></td><td>500–580mA</td><td>约 0.3C</td><td><span class="tag t-grn">推荐</span> 更温和，充电约 3 小时</td></tr>
+    <tr><td>5kΩ</td><td>约 230mA</td><td>约 0.15C</td><td>慢，但最凉</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="warn">
+  <b>确认你的 TP4050 模块带不带保护板。</b>市面上很多 TP4050 是纯充电板，<b>不带过放 / 过流 / 短路保护</b>。给并联电池组用的话，务必买「带保护」版本，或者自己加一块 DW01 保护板。另外 TP4050 只有充电功能，<b>没有 5V 升压</b>，所以 MT3608 不能省。
+</div>
+
+<h3>5.2 电流预算与电容</h3>
+
+<ul>
+  <li>两颗 N20 堵转合计约 1–2A（走电池直连，不经过 MT3608）</li>
+  <li>ESP32-S3 WiFi 发射峰值约 250mA + 集成音频模块功放大音量约 0.5–1A → 5V 侧峰值约 <b>1.3A</b></li>
+  <li>MT3608 标称 2A 但持续 1A 左右会烫，<b>如果一放大音量主板就复位</b>，换更大电流的升压（XL6009 / FP6291）或给 MT3608 加散热</li>
+  <li>TB6612 VM–GND：100µF + 0.1µF（模块自带 220µF 可省）</li>
+  <li><b>音频模块 VCC–GND：100µF 电解 + 0.1µF 陶瓷</b>，紧贴模块焊，能明显压掉底噪</li>
+  <li>MT3608 输出侧再并一颗 100µF，抑制升压纹波</li>
+</ul>
+
+<h2>六、留给小智 AI 的接口（已按新引脚填好）</h2>
+
+<p>集成模块的 6 根音频线和小智官方「面包板 WiFi 版」的 <code>NoAudioCodecSimplex</code> 架构完全对齐，新建板卡目录时填下面这段就行：</p>
+
+<pre><code><span class="cmt">// main/boards/&lt;你的板子名&gt;/config.h</span>
+
+<span class="key">#define</span> AUDIO_INPUT_SAMPLE_RATE   <span class="val">16000</span>
+<span class="key">#define</span> AUDIO_OUTPUT_SAMPLE_RATE  <span class="val">24000</span>
+
+<span class="cmt">// ---- 功放侧（MAX98357）：GP12 / GP13 / GP11 ----</span>
+<span class="key">#define</span> AUDIO_I2S_SPK_GPIO_BCLK  GPIO_NUM_12
+<span class="key">#define</span> AUDIO_I2S_SPK_GPIO_LRCK  GPIO_NUM_13
+<span class="key">#define</span> AUDIO_I2S_SPK_GPIO_DOUT  GPIO_NUM_11
+
+<span class="cmt">// ---- 麦克风侧（ICS43434）：GP9 / GP10 / GP8 ----</span>
+<span class="key">#define</span> AUDIO_I2S_MIC_GPIO_SCK   GPIO_NUM_9
+<span class="key">#define</span> AUDIO_I2S_MIC_GPIO_WS    GPIO_NUM_10
+<span class="key">#define</span> AUDIO_I2S_MIC_GPIO_DIN   GPIO_NUM_8</code></pre>
+
+<pre><code><span class="key">virtual</span> AudioCodec* GetAudioCodec() <span class="key">override</span> {
+    <span class="key">static</span> NoAudioCodecSimplex audio_codec(
+        AUDIO_INPUT_SAMPLE_RATE, AUDIO_OUTPUT_SAMPLE_RATE,
+        AUDIO_I2S_SPK_GPIO_BCLK, AUDIO_I2S_SPK_GPIO_LRCK, AUDIO_I2S_SPK_GPIO_DOUT,
+        AUDIO_I2S_MIC_GPIO_SCK,  AUDIO_I2S_MIC_GPIO_WS,   AUDIO_I2S_MIC_GPIO_DIN);
+    <span class="key">return</span> &amp;audio_codec;
+}</code></pre>
+
+<div class="warn">
+  <b>ESP32-S3-Zero 的两个特殊性：</b>① 板上没有 USB 转串口芯片，烧录要<b>按住 BOOT 键再插 Type-C</b>；② 只有 4MB Flash + 2MB PSRAM，跑小智要开 <code>CONFIG_ESPTOOLPY_FLASHSIZE_4MB</code>，别选带大字库或大模型的版本，固件放不下。
+</div>
+
+<h2>七、不用 PWM 的电机代码</h2>
+
+<pre><code><span class="key">#define</span> AIN1 <span class="val">4</span>
+<span class="key">#define</span> AIN2 <span class="val">2</span>
+<span class="key">#define</span> BIN1 <span class="val">5</span>
+<span class="key">#define</span> BIN2 <span class="val">6</span>
+<span class="key">#define</span> STBY <span class="val">1</span>
+
+<span class="key">void</span> setup() {
+  pinMode(AIN1, OUTPUT); pinMode(AIN2, OUTPUT);
+  pinMode(BIN1, OUTPUT); pinMode(BIN2, OUTPUT);
+  pinMode(STBY, OUTPUT);
+  digitalWrite(STBY, LOW);    <span class="cmt">// 先保持待机；高阻期靠内部 200k 下拉兜底</span>
+  stopMove();                 <span class="cmt">// 方向脚全部先写低</span>
+  digitalWrite(STBY, HIGH);   <span class="cmt">// 方向确定了再使能，避免上电误动（顺序别反）</span>
+}
+
+<span class="key">void</span> forward()  { digitalWrite(AIN1,1); digitalWrite(AIN2,0); digitalWrite(BIN1,1); digitalWrite(BIN2,0); }
+<span class="key">void</span> backward() { digitalWrite(AIN1,0); digitalWrite(AIN2,1); digitalWrite(BIN1,0); digitalWrite(BIN2,1); }
+<span class="key">void</span> turnLeft() { digitalWrite(AIN1,0); digitalWrite(AIN2,1); digitalWrite(BIN1,1); digitalWrite(BIN2,0); }
+<span class="key">void</span> turnRight(){ digitalWrite(AIN1,1); digitalWrite(AIN2,0); digitalWrite(BIN1,0); digitalWrite(BIN2,1); }
+<span class="key">void</span> stopMove() { digitalWrite(AIN1,0); digitalWrite(AIN2,0); digitalWrite(BIN1,0); digitalWrite(BIN2,0); }
+<span class="key">void</span> brake()    { digitalWrite(AIN1,1); digitalWrite(AIN2,1); digitalWrite(BIN1,1); digitalWrite(BIN2,1); }</code></pre>
+
+<p style="font-size:13.5px;color:var(--sub)">装好后某个轮子方向反了，两种改法：① 把那台电机的两根线对调；② 代码里把对应的 IN1/IN2 两个 <code>digitalWrite</code> 换个位置。不用改硬件。**本机实测右轮反接，已在 <code>robot_test.ino</code> 里用 <code>BIN1_FWD</code> / <code>BIN2_FWD</code> 两个宏补偿**，下面这段是未补偿的标准写法，对照看即可。想少焊一根线也别把 STBY 改接 3V3（评估见 <a href="#stby">4.3</a>，已决定不改）；「开机抖一下」只是可选彩蛋，片段也在 4.3。</p>
+
+<div class="ok">
+  <b>完整的开机自检程序已经写好了：</b><code>D:/smartcar/robot_test/robot_test.ino</code><br>
+  按一下 BOOT 键 → 前进 1s → 后退 1s → 左转 1s → 右转 1s → 哔哔两声，全程 OLED 同步显示英文提示。上面这段只是电机最小驱动，完整版还包含 OLED、I²S 蜂鸣、按键消抖和动作之间的停顿保护。
+</div>
+
+<h2>八、上电前检查清单</h2>
+
+<ul class="chk">
+  <li>两节 16340 <b>确认是可充 3.7V 锂离子</b>，且并联前电压差 &lt; 0.05V</li>
+  <li>并联电池组 <b>已加保护板</b>，TP4050 是带保护版本</li>
+  <li>MT3608 输出<b>已用万用表调到 5.0V</b>（不超过 6V）再接主板</li>
+  <li>音频模块 <b>VCC 接的是 5V</b>，不是 3V3；GND 已共地</li>
+  <li>音频六根按<b>功能</b>核对过：<b>SD→GP8、SCK→GP9、WS→GP10、DIN→GP11、BCLK→GP12、LRCLK→GP13</b></li>
+  <li>OLED 四根：<b>VCC→3V3、GND→GND、SCL→GP3、SDA→GP7</b>，上电后屏幕点亮</li>
+  <li>断电量过 <code>LRCLK—WS</code>、<code>BCLK—SCK</code> 是否导通，并按结果选 6 线或 4 线接法</li>
+  <li>喇叭插在 <b>PH1.25-2P</b> 插座上，没有碰地</li>
+  <li>STBY 接了 GP1，代码里<b>先写低 4 根 IN、再拉高 STBY</b>（顺序别反）</li>
+  <li>若把 STBY 改成 3V3 常高：已按 <a href="#stby">4.3</a> 加 IN 下拉 / RC 延时，并实测过开机不会全速冲出去</li>
+  <li>PWMA / PWMB 都接到了 <b>3V3</b>（不是悬空、不是接 GPIO）</li>
+  <li>所有 GND（电池、TP4050、MT3608、TB6612、S3-Zero、音频模块）<b>全部连通</b></li>
+  <li>第一次上电先拔掉电机，确认 ESP32 能启动、5V 正常、再接音频模块</li>
+  <li>电机线没有和 I2S 信号线捆在一起走</li>
+</ul>
+
+<h2>九、容易踩的坑（已按新硬件更新）</h2>
+
+<div class="danger">
+  <b>坑 1：电机完全不转，但代码没错。</b><br>
+  90% 是 <b>STBY 没拉高</b>，或者 <b>PWMA/PWMB 忘了接 3V3</b>。TB6612 的 PWM 脚为低时，无论方向线怎么给都不输出。这两点检查完，再查 VM 有没有电。
+</div>
+
+<div class="danger">
+  <b>坑 2：把音频模块 VCC 接到 3V3。</b><br>
+  这是这次改动最容易接错的地方。分立方案里麦克风吃 3.3V、功放吃 5V；<b>集成模块是整板 5V 供电</b>。接 3V3 会不出声或声音极小，而且功放峰值电流会把 S3-Zero 板载 LDO 拉垮导致反复复位。
+</div>
+
+<div class="danger">
+  <b>坑 3：音量一大主板就复位。</b><br>
+  MT3608 带不动功放峰值电流。先量 5V 在放音时有没有掉到 4.5V 以下；掉压就加大输出电容、换更大电流升压板，或者把音量调小。
+</div>
+
+<div class="warn">
+  <b>坑 4：上电瞬间电机抖一下 / 直接冲出去。</b><br>
+  TB6612 数据手册的电气特性显示，<b>STBY 与 IN 脚内部都带约 200kΩ 弱下拉</b>（输入电流典型 15µA@3V），所以 <b>STBY 接 GPIO 时，上电高阻期天然处于待机</b>——这是最安全的状态。会抖通常是两个原因：① STBY 被改接了 <b>3V3 常高</b>，上电瞬间 H 桥就无条件使能；② 某个方向脚在启动阶段带内部上拉（约 45kΩ），把 200k 弱下拉顶过 2.31V 门限。处理：<code>setup()</code> 里<b>先把 4 根 IN 全部写低、再拉高 STBY</b>；仍不放心就在 4 根 IN 上各加 <b>10kΩ 下拉到 GND</b>。常高的完整风险与替代方案见 <a href="#stby">4.3</a>。
+</div>
+
+<div class="warn">
+  <b>坑 5：喇叭「滋滋」底噪。</b><br>
+  多半是电机和音频模块共用了一段地线，或 5V 没加电容。给音频模块 VCC 并 100µF + 0.1µF、喇叭线单独走、别和 I2S 线并行，能压下去一大半。
+</div>
+
+<div class="warn">
+  <b>坑 6：WiFi 连不上 / 烧录失败。</b><br>
+  S3-Zero 用板载陶瓷天线，别被原设计的<b>铜丝框架</b>大面积包住；天线那段留开口或把板子架高。烧录时按住 BOOT 再插线。
+</div>
+
+<div class="warn">
+  <b>坑 7：功放不出声 / 麦克风没数据，代码看着没错。</b><br>
+  先核对音频六根是不是按<b>功能</b>接的：<code>SD</code> 是麦克风的<b>数据输出</b>，<code>DIN / BCLK / LRCLK</code> 是功放的<b>输入</b>，照模块背面数排针特别容易把两组读反（详见 4.4 上方的说明）。另外 <code>BCLK / LRCLK</code> 悬空就等于没有时钟，功放会完全没声；<code>VCC</code> 没接 5V 也会没声。
+</div>
+
+<div class="warn">
+  <b>坑 8：OLED 花屏 / 只亮半边 / 整体偏两列。</b><br>
+  多半是屏不是 SSD1306 而是 <b>SH1106</b>（1.3" 常见）。把驱动换成 <code>U8X8_SH1106_128X64_NONAME_HW_I2C</code> 即可；如果整屏不亮，先查 <b>GP3 / GP7 有没有接反</b>、VCC 有没有电、I²C 能不能扫到 <code>0x3C</code>。
+</div>
+
+<footer>
+  <p>硬件改动基于「千秋我不见」桌面机器人开源设计（ESP32-C3 版本）；v2 按蟹老板定稿的 TP4050 + 2×16340 并联 + MT3608 + 集成音频模块（5V）更新；v2.1 增补 <b>4.3 STBY 接法选择</b>（<b>最终决定维持 GP1、不改硬件</b>）；<b>v2.3 按蟹老板实际焊好的接线更新</b>——电机 AIN2 / BIN1 / BIN2 → GP2 / GP5 / GP6，音频六根重排为 GP8–GP13（麦克风 GP8–10、功放 GP11–13），新增 4.5 OLED（GP3 / GP7）与 BOOT 键自检说明，接线总图同时重排。接线前请务必核对模块丝印，并以万用表实测为准。</p>
+</footer>
+
+</div>
+</body>
+</html>

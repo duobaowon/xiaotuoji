@@ -1,0 +1,52 @@
+diff --git a/main/CMakeLists.txt b/main/CMakeLists.txt
+index ebb2139..9ffc5ac 100644
+--- a/main/CMakeLists.txt
++++ b/main/CMakeLists.txt
+@@ -723,6 +723,8 @@ elseif(CONFIG_BOARD_TYPE_HU_087)
+     set(BOARD_TYPE "hu-087")
+     set(BUILTIN_TEXT_FONT font_puhui_basic_14_1)
+     set(BUILTIN_ICON_FONT font_awesome_14_1)
++elseif(CONFIG_BOARD_TYPE_ESP32_S3_ZERO)
++    set(BOARD_TYPE "esp32-s3-zero")
+ endif()
+ 
+ if(MANUFACTURER)
+diff --git a/main/Kconfig.projbuild b/main/Kconfig.projbuild
+index b4119fc..712d750 100644
+--- a/main/Kconfig.projbuild
++++ b/main/Kconfig.projbuild
+@@ -122,6 +122,9 @@ choice BOARD_TYPE
+     default BOARD_TYPE_BREAD_COMPACT_WIFI
+     help
+         Board type. 开发板类型
++    config BOARD_TYPE_ESP32_S3_ZERO
++        bool "ESP32-S3-Zero 桌面机器人 (4MB Flash / 2MB PSRAM)"
++        depends on IDF_TARGET_ESP32S3
+     config BOARD_TYPE_BREAD_COMPACT_WIFI
+         bool "Bread Compact WiFi (面包板)"
+         depends on IDF_TARGET_ESP32S3
+diff --git a/main/audio/audio_service.cc b/main/audio/audio_service.cc
+index 350ac58..d881554 100644
+--- a/main/audio/audio_service.cc
++++ b/main/audio/audio_service.cc
+@@ -63,6 +63,20 @@ void AudioService::Initialize(AudioCodec* codec) {
+     codec_ = codec;
+     codec_->Start();
+ 
++    /* 4MB Flash 方案：srmodels 放在 legacy "model" 分区（0x10000，960KB），
++     * 没有名为 "assets" 的分区，所以 Assets 不会回调 SetModelsList()。
++     * 若不在这里兜底，models_list_ 一直是 nullptr，SetModelsList 从不执行，
++     * wake_word_ 也不会被创建 —— 表现就是「按键能唤醒、语音唤醒完全没反应且无报错」。 */
++    if (models_list_ == nullptr) {
++        models_list_ = esp_srmodel_init("model");
++        if (models_list_ != nullptr && models_list_->num > 0) {
++            SetModelsList(models_list_);
++            ESP_LOGI(TAG, "srmodels loaded from 'model' partition (%d models)", models_list_->num);
++        } else {
++            ESP_LOGW(TAG, "no srmodels in 'model' partition, wake word disabled");
++        }
++    }
++
+     esp_opus_dec_cfg_t opus_dec_cfg = OPUS_DEC_CFG(codec->output_sample_rate(), OPUS_FRAME_DURATION_MS);
+     auto ret = esp_opus_dec_open(&opus_dec_cfg, sizeof(esp_opus_dec_cfg_t), &opus_decoder_);
+     if (opus_decoder_ == nullptr) {

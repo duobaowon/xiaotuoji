@@ -1,0 +1,35 @@
+# ---------------------------------------------------------------------------
+# ESP32-S3-Zero 桌面机器人 —— 追加到 xiaozhi-esp32/sdkconfig.defaults 的配置片段
+#
+# 用法（在 xiaozhi-esp32 仓库根目录）：
+#     cat sdkconfig.fragment >> sdkconfig.defaults
+#     idf.py set-target esp32s3
+#     idf.py build
+#
+# 注意：必须在 set-target 之前追加，否则 sdkconfig 已经生成，不会被覆盖。
+# ---------------------------------------------------------------------------
+
+# ---- 板型选择（自定义板，需先打 patches/0001-upstream-integration.patch）----
+CONFIG_BOARD_TYPE_ESP32_S3_ZERO=y
+
+# ---- Flash 4MB：无 OTA，app 3MB + model(语音模型) 960KB ----
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions/v1/4m.csv"
+
+# ---- PSRAM 2MB：S3-Zero 是四线 QSPI，不是八线 OCT ----
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_QUAD=y
+CONFIG_SPIRAM_SPEED_80M=y
+
+# ---- 控制台走芯片内置 USB-Serial-JTAG（板子没有 CH340/CP2102）----
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+# CONFIG_ESP_CONSOLE_UART_DEFAULT is not set
+
+# ---- 语音唤醒：你好小智 ----
+CONFIG_USE_AFE_WAKE_WORD=y
+CONFIG_SR_WN_WN9_NIHAOXIAOZHI_TTS=y
+
+# ---- 说明 ----
+# 设备端 AEC / 音频处理器保持关闭（默认），4MB 版本留给唤醒词与眼睛动画的余量。
+# 屏幕型号由 firmware/board/esp32-s3-zero/config.json 与代码里的 SSD1306 驱动决定。
