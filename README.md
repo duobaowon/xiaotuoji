@@ -69,10 +69,10 @@ cd xiaozhi-esp32
 
 ```bash
 # Git Bash / Linux / macOS
-../esp32s3-xiaozhi-robot/scripts/install.sh .
+../xiaotuoji/scripts/install.sh .
 
 # Windows PowerShell
-powershell -ExecutionPolicy Bypass -File ..\esp32s3-xiaozhi-robot\scripts\install.ps1 -Xz .
+powershell -ExecutionPolicy Bypass -File ..\xiaotuoji\scripts\install.ps1 -Xz .
 ```
 
 脚本做三件事：拷贝板型目录 → 应用补丁（注册 Kconfig/CMake + 语音模型加载兜底）→ 放置配置片段。
