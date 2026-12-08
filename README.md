@@ -2,6 +2,8 @@
 
 > 4MB Flash / 2MB PSRAM 的极限裁剪版：会说话、会眨眼、会自己溜达的桌面小车。
 
+📖 **在线接线文档**：https://duobaowon.github.io/xiaotuoji/
+
 <p align="center">
   <img src="docs/robot.jpg" width="420" alt="实物：硬件自检中，屏幕显示 robot ready / press BOOT">
 </p>
@@ -151,6 +153,7 @@ idf.py -p COM3 -b 460800 flash
 
 - `docs/wiring.html` — 交互式完整文档（接线总图、电源、坑位清单）
 - `docs/wiring.pdf` — 同内容 A4 版，方便手机查看
+- **在线版**：https://duobaowon.github.io/xiaotuoji/wiring.html
 
 ![接线总览](docs/preview.png)
 

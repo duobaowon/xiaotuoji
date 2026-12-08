@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>xiaotuoji · ESP32-S3 桌面机器人</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#ffffff; --ink:#151b26; --sub:#5b6675;
+    --line:#e3e7ee; --accent:#2f6df6; --accent-soft:#eaf1ff;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0e1116; --card:#161b23; --ink:#e8edf5; --sub:#9aa6b6;
+           --line:#252c37; --accent:#6f9dff; --accent-soft:#1b2536; }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:48px 20px 64px; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.65; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:880px; margin:0 auto}
+  h1{font-size:30px; margin:0 0 10px; letter-spacing:-.4px}
+  .lead{color:var(--sub); margin:0 0 8px; font-size:15.5px}
+  .specs{color:var(--sub); font-size:13.5px; margin:0 0 32px}
+  .specs code{background:var(--accent-soft); color:var(--accent); padding:1px 6px; border-radius:4px; font-size:12.5px}
+  .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px}
+  a.card{
+    display:block; background:var(--card); border:1px solid var(--line);
+    border-radius:12px; padding:18px 18px 16px; text-decoration:none; color:inherit;
+    transition:border-color .15s, transform .15s;
+  }
+  a.card:hover{border-color:var(--accent); transform:translateY(-2px)}
+  .k{font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); font-weight:600}
+  .t{font-size:16.5px; font-weight:600; margin:6px 0 4px}
+  .d{font-size:13.5px; color:var(--sub)}
+  .foot{margin-top:34px; font-size:12.5px; color:var(--sub)}
+  .foot a{color:var(--sub)}
+  img.hero{width:100%; border-radius:12px; border:1px solid var(--line); margin:26px 0 0; display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>xiaotuoji · ESP32-S3 桌面机器人</h1>
+  <p class="lead">会说话、会眨眼、会自己溜达的桌面小车 —— 小智 AI + RoboEyes + 三个运动模式。</p>
+  <p class="specs">
+    主控 <code>ESP32-S3-Zero</code> · <code>4MB Flash</code> / <code>2MB PSRAM</code> ·
+    驱动 <code>TB6612FNG</code> · 音频 <code>ICS43434 + MAX98357</code> · 屏幕 <code>SSD1306 128×64</code>
+  </p>
+
+  <div class="grid">
+    <a class="card" href="wiring.html">
+      <div class="k">Docs</div>
+      <div class="t">接线文档</div>
+      <div class="d">接线总图、电源方案、引脚表与踩坑清单</div>
+    </a>
+    <a class="card" href="wiring.pdf">
+      <div class="k">PDF</div>
+      <div class="t">A4 打印版</div>
+      <div class="d">手机查看或打印，排版已适配分页</div>
+    </a>
+    <a class="card" href="https://github.com/duobaowon/xiaotuoji">
+      <div class="k">Source</div>
+      <div class="t">源码仓库</div>
+      <div class="d">板型代码、补丁、自检程序与编译步骤</div>
+    </a>
+    <a class="card" href="robot.jpg">
+      <div class="k">Photo</div>
+      <div class="t">实物照片</div>
+      <div class="d">硬件自检运行中：robot ready / press BOOT</div>
+    </a>
+  </div>
+
+  <img class="hero" src="robot.jpg" alt="实物照片：ESP32-S3 桌面机器人自检界面">
+
+  <p class="foot">
+    基于 <a href="https://github.com/78/xiaozhi-esp32">78/xiaozhi-esp32</a>（MIT）与
+    <a href="https://github.com/FluxGarage/RoboEyes">FluxGarage/RoboEyes</a>（GPL-3.0）。
+    本项目以 GPL-3.0 发布。
+  </p>
+</div>
+</body>
+</html>
